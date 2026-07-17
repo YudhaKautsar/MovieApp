@@ -7,14 +7,19 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.yudha.movieapp.adapter.GenreAdapter
+import androidx.lifecycle.ViewModelProvider
+import com.yudha.movieapp.MovieApplication
 import com.yudha.movieapp.base.BaseActivity
 import com.yudha.movieapp.databinding.ActivityGenreBinding
 import com.yudha.movieapp.ui.movie_list.MovieListActivity
+import javax.inject.Inject
 
 class GenreListActivity : BaseActivity<ActivityGenreBinding>() {
 
-    private val viewModel: GenreViewModel by viewModels()
+    @Inject
+    lateinit var viewModelFactory: ViewModelProvider.Factory
+    
+    private val viewModel: GenreViewModel by viewModels { viewModelFactory }
     private val genreAdapter by lazy { GenreAdapter() }
 
     override fun inflateBinding(layoutInflater: LayoutInflater): ActivityGenreBinding {
@@ -22,6 +27,8 @@ class GenreListActivity : BaseActivity<ActivityGenreBinding>() {
     }
 
     override fun setupView() {
+        (application as MovieApplication).appComponent.inject(this)
+
         setupToolbar(binding.toolbar, "Movie Genres", showBackButton = false)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->

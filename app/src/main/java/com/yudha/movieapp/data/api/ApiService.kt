@@ -4,32 +4,31 @@ import com.yudha.movieapp.data.model.GenreResponse
 import com.yudha.movieapp.data.model.MovieResponse
 import com.yudha.movieapp.data.model.ReviewResponse
 import com.yudha.movieapp.data.model.VideoResponse
-import retrofit2.Call
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
     @GET("genre/movie/list")
-    fun getGenres(
+    suspend fun getGenres(
         @Query("api_key") apiKey: String
-    ): Call<GenreResponse>
+    ): GenreResponse
 
     @GET("discover/movie")
-    fun getMoviesByGenre(
+    suspend fun getMoviesByGenre(
         @Query("api_key") apiKey: String,
         @Query("with_genres") genreId: Int
-    ): Call<MovieResponse>
+    ): MovieResponse
 
     @GET("movie/{movie_id}/videos")
-    fun getMovieVideos(
+    suspend fun getMovieVideos(
         @Path("movie_id") movieId: Int,
         @Query("api_key") apiKey: String
-    ): Call<VideoResponse>
+    ): VideoResponse
 
     @GET("movie/{movie_id}/reviews")
-    fun getMovieReviews(
+    suspend fun getMovieReviews(
         @Path("movie_id") movieId: Int,
         @Query("api_key") apiKey: String
-    ): Call<ReviewResponse>
+    ): ReviewResponse
 }

@@ -3,18 +3,15 @@ package com.yudha.movieapp.ui.movie_detail
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.yudha.movieapp.data.model.Review
-import com.yudha.movieapp.data.model.ReviewResponse
 import com.yudha.movieapp.data.model.Video
-import com.yudha.movieapp.data.model.VideoResponse
 import com.yudha.movieapp.data.repository.MovieRepository
 import com.yudha.movieapp.utils.Constants
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class MovieDetailViewModel : ViewModel() {
-    private val repository = MovieRepository()
+class MovieDetailViewModel @Inject constructor(private val repository: MovieRepository) : ViewModel() {
 
     private val _trailer = MutableLiveData<Video?>()
     val trailer: LiveData<Video?> get() = _trailer
@@ -29,38 +26,30 @@ class MovieDetailViewModel : ViewModel() {
     val error: LiveData<String> get() = _error
 
     fun fetchTrailer(movieId: Int) {
-        repository.getMovieVideos(movieId, Constants.API_KEY).enqueue(object : Callback<VideoResponse> {
-            override fun onResponse(call: Call<VideoResponse>, response: Response<VideoResponse>) {
-                if (response.isSuccessful) {
-                    val videos = response.body()?.results ?: emptyList()
-                    val trailer = videos.find { it.site.equals("YouTube", true) && it.type.equals("Trailer", true) }
-                        ?: videos.firstOrNull { it.site.equals("YouTube", true) }
-                    _trailer.value = trailer
-                }
+        viewModelScope.launch {
+            try {
+                val response = repository.getMovieVideos(movieId, Constants.API_KEY)
+                val videos = response.results
+                val trailer = videos.find { it.site.equals("YouTube", true) && it.type.equals("Trailer", true) }
+                    ?: videos.firstOrNull { it.site.equals("YouTube", true) }
+                _trailer.value = trailer
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Unknown error"
             }
-
-            override fun onFailure(call: Call<VideoResponse>, t: Throwable) {
-                _error.value = t.message ?: "Unknown error"
-            }
-        })
+        }
     }
 
     fun fetchReviews(movieId: Int) {
         _isLoadingReviews.value = true
-        repository.getMovieReviews(movieId, Constants.API_KEY).enqueue(object : Callback<ReviewResponse> {
-            override fun onResponse(call: Call<ReviewResponse>, response: Response<ReviewResponse>) {
+        viewModelScope.launch {
+            try {
+                val response = repository.getMovieReviews(movieId, Constants.API_KEY)
+                _reviews.value = response.results
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Failed to load reviews"
+            } finally {
                 _isLoadingReviews.value = false
-                if (response.isSuccessful) {
-                    _reviews.value = response.body()?.results ?: emptyList()
-                } else {
-                    _error.value = "Failed to load reviews"
-                }
             }
-
-            override fun onFailure(call: Call<ReviewResponse>, t: Throwable) {
-                _isLoadingReviews.value = false
-                _error.value = t.message ?: "Unknown error"
-            }
-        })
+        }
     }
 }

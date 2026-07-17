@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.parcelize)
+    id("org.jetbrains.kotlin.kapt")
 }
 
 android {
@@ -55,6 +56,16 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.glide)
     implementation(libs.youtube.player)
+    
+    // Dagger 2
+    implementation(libs.dagger)
+    kapt(libs.dagger.compiler)
+    
+    // Coroutines
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.livedata.ktx)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

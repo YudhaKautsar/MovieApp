@@ -4,19 +4,25 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
+import androidx.lifecycle.ViewModelProvider
 import com.bumptech.glide.Glide
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
+import com.yudha.movieapp.MovieApplication
 import com.yudha.movieapp.R
 import com.yudha.movieapp.base.BaseActivity
 import com.yudha.movieapp.data.model.Movie
 import com.yudha.movieapp.databinding.ActivityMovieDetailBinding
 import java.util.Locale
+import javax.inject.Inject
 
 class MovieDetailActivity : BaseActivity<ActivityMovieDetailBinding>() {
 
-    private val viewModel: MovieDetailViewModel by viewModels()
+    @Inject
+    lateinit var viewModelFactory: ViewModelProvider.Factory
+
+    private val viewModel: MovieDetailViewModel by viewModels { viewModelFactory }
     private val reviewAdapter by lazy { ReviewAdapter() }
 
     private val movie by lazy {
@@ -29,6 +35,8 @@ class MovieDetailActivity : BaseActivity<ActivityMovieDetailBinding>() {
     }
 
     override fun setupView() {
+        (application as MovieApplication).appComponent.inject(this)
+
         setupToolbar()
         setupYoutubePlayer()
         setupRecyclerView()

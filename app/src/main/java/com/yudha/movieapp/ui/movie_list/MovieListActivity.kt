@@ -6,14 +6,19 @@ import android.view.View
 import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.yudha.movieapp.adapter.MovieAdapter
+import androidx.lifecycle.ViewModelProvider
+import com.yudha.movieapp.MovieApplication
 import com.yudha.movieapp.base.BaseActivity
 import com.yudha.movieapp.databinding.ActivityMovieListBinding
 import com.yudha.movieapp.ui.movie_detail.MovieDetailActivity
+import javax.inject.Inject
 
 class MovieListActivity : BaseActivity<ActivityMovieListBinding>() {
 
-    private val viewModel: MovieListViewModel by viewModels()
+    @Inject
+    lateinit var viewModelFactory: ViewModelProvider.Factory
+
+    private val viewModel: MovieListViewModel by viewModels { viewModelFactory }
     private val movieAdapter by lazy { MovieAdapter() }
 
     private val genreId by lazy { intent.getIntExtra(EXTRA_GENRE_ID, INVALID_ID) }
@@ -24,6 +29,8 @@ class MovieListActivity : BaseActivity<ActivityMovieListBinding>() {
     }
 
     override fun setupView() {
+        (application as MovieApplication).appComponent.inject(this)
+
         initUI()
         observeViewModel()
         initData()

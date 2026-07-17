@@ -3,16 +3,14 @@ package com.yudha.movieapp.ui.movie_list
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.yudha.movieapp.data.model.Movie
-import com.yudha.movieapp.data.model.MovieResponse
 import com.yudha.movieapp.data.repository.MovieRepository
 import com.yudha.movieapp.utils.Constants
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class MovieListViewModel : ViewModel() {
-    private val repository = MovieRepository()
+class MovieListViewModel @Inject constructor(private val repository: MovieRepository) : ViewModel() {
 
     private val _movies = MutableLiveData<List<Movie>>()
     val movies: LiveData<List<Movie>> get() = _movies
@@ -25,25 +23,20 @@ class MovieListViewModel : ViewModel() {
 
     fun fetchMoviesByGenre(genreId: Int) {
         _isLoading.value = true
-        repository.getMoviesByGenre(Constants.API_KEY, genreId).enqueue(object : Callback<MovieResponse> {
-            override fun onResponse(call: Call<MovieResponse>, response: Response<MovieResponse>) {
-                _isLoading.value = false
-                if (response.isSuccessful) {
-                    val movieList = response.body()?.results ?: emptyList()
-                    if (movieList.isEmpty()) {
-                        _errorMessage.value = "No movies found for this genre."
-                    } else {
-                        _movies.value = movieList
-                    }
+        viewModelScope.launch {
+            try {
+                val response = repository.getMoviesByGenre(Constants.API_KEY, genreId)
+                val movieList = response.results
+                if (movieList.isEmpty()) {
+                    _errorMessage.value = "No movies found for this genre."
                 } else {
-                    _errorMessage.value = "Error: ${response.message()}"
+                    _movies.value = movieList
                 }
-            }
-
-            override fun onFailure(call: Call<MovieResponse>, t: Throwable) {
+            } catch (e: Exception) {
+                _errorMessage.value = "Network Error: ${e.localizedMessage}"
+            } finally {
                 _isLoading.value = false
-                _errorMessage.value = "Network Error: ${t.localizedMessage}"
             }
-        })
+        }
     }
 }

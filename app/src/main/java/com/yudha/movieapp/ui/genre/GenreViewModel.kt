@@ -3,16 +3,14 @@ package com.yudha.movieapp.ui.genre
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.yudha.movieapp.data.model.Genre
-import com.yudha.movieapp.data.model.GenreResponse
 import com.yudha.movieapp.data.repository.MovieRepository
 import com.yudha.movieapp.utils.Constants
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class GenreViewModel : ViewModel() {
-    private val repository = MovieRepository()
+class GenreViewModel @Inject constructor(private val repository: MovieRepository) : ViewModel() {
 
     private val _genres = MutableLiveData<List<Genre>>()
     val genres: LiveData<List<Genre>> get() = _genres
@@ -25,20 +23,15 @@ class GenreViewModel : ViewModel() {
 
     fun fetchGenres() {
         _isLoading.value = true
-        repository.getGenres(Constants.API_KEY).enqueue(object : Callback<GenreResponse> {
-            override fun onResponse(call: Call<GenreResponse>, response: Response<GenreResponse>) {
+        viewModelScope.launch {
+            try {
+                val response = repository.getGenres(Constants.API_KEY)
+                _genres.value = response.genres
+            } catch (e: Exception) {
+                _errorMessage.value = "Failed to fetch data: ${e.message}"
+            } finally {
                 _isLoading.value = false
-                if (response.isSuccessful) {
-                    _genres.value = response.body()?.genres ?: emptyList()
-                } else {
-                    _errorMessage.value = "Error: ${response.message()}"
-                }
             }
-
-            override fun onFailure(call: Call<GenreResponse>, t: Throwable) {
-                _isLoading.value = false
-                _errorMessage.value = "Failed to fetch data: ${t.message}"
-            }
-        })
+        }
     }
 }
