@@ -1,24 +1,19 @@
-package com.yudha.movieapp
+package com.yudha.movieapp.ui.movie_list
 
 import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.yudha.movieapp.adapter.MovieAdapter
 import com.yudha.movieapp.base.BaseActivity
-import com.yudha.movieapp.data.model.MovieResponse
-import com.yudha.movieapp.data.repository.MovieRepository
 import com.yudha.movieapp.databinding.ActivityMovieListBinding
-import com.yudha.movieapp.utils.Constants
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import com.yudha.movieapp.ui.movie_detail.MovieDetailActivity
 
 class MovieListActivity : BaseActivity<ActivityMovieListBinding>() {
 
-    private val repository = MovieRepository()
+    private val viewModel: MovieListViewModel by viewModels()
     private val movieAdapter by lazy { MovieAdapter() }
 
     private val genreId by lazy { intent.getIntExtra(EXTRA_GENRE_ID, INVALID_ID) }
@@ -30,6 +25,7 @@ class MovieListActivity : BaseActivity<ActivityMovieListBinding>() {
 
     override fun setupView() {
         initUI()
+        observeViewModel()
         initData()
     }
 
@@ -52,9 +48,26 @@ class MovieListActivity : BaseActivity<ActivityMovieListBinding>() {
 
     private fun initData() {
         genreId.takeIf { it != INVALID_ID }?.let { id ->
-            fetchMovies(id)
+            viewModel.fetchMoviesByGenre(id)
         } ?: run {
             showError("Invalid Genre ID. Data cannot be loaded.")
+        }
+    }
+
+    private fun observeViewModel() {
+        viewModel.movies.observe(this) { movies ->
+            showContent()
+            movieAdapter.setData(movies)
+        }
+
+        viewModel.isLoading.observe(this) { isLoading ->
+            if (isLoading) showLoading()
+        }
+
+        viewModel.errorMessage.observe(this) { message ->
+            if (message.isNotEmpty()) {
+                showError(message)
+            }
         }
     }
 
@@ -64,29 +77,6 @@ class MovieListActivity : BaseActivity<ActivityMovieListBinding>() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
-    }
-
-    private fun fetchMovies(id: Int) {
-        showLoading()
-        repository.getMoviesByGenre(Constants.API_KEY, id).enqueue(object : Callback<MovieResponse> {
-            override fun onResponse(call: Call<MovieResponse>, response: Response<MovieResponse>) {
-                if (response.isSuccessful) {
-                    val movies = response.body()?.results ?: emptyList()
-                    if (movies.isEmpty()) {
-                        showError("No movies found for this genre.")
-                    } else {
-                        showContent()
-                        movieAdapter.setData(movies)
-                    }
-                } else {
-                    showError("Error: ${response.message()}")
-                }
-            }
-
-            override fun onFailure(call: Call<MovieResponse>, t: Throwable) {
-                showError("Network Error: ${t.localizedMessage}")
-            }
-        })
     }
 
     private fun showLoading() {
@@ -106,10 +96,6 @@ class MovieListActivity : BaseActivity<ActivityMovieListBinding>() {
         binding.rvMovies.visibility = View.GONE
         binding.errorLayout.visibility = View.VISIBLE
         binding.tvErrorMessage.text = message
-    }
-
-    private fun showToast(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     companion object {

@@ -14,7 +14,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MovieApp">
         <activity
-            android:name=".GenreListActivity"
+            android:name=".ui.genre.GenreListActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -23,11 +23,11 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".MovieListActivity"
+            android:name=".ui.movie_list.MovieListActivity"
             android:exported="false"
             android:label="Movie List" />
         <activity
-            android:name=".MovieDetailActivity"
+            android:name=".ui.movie_detail.MovieDetailActivity"
             android:exported="false"
             android:label="Movie Detail"
             android:configChanges="orientation|screenSize|keyboardHidden" />

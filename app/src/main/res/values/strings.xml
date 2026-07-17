@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">MovieApp</string>
+    <string name="failed_to_load_reviews">Failed to load reviews</string>
 </resources>

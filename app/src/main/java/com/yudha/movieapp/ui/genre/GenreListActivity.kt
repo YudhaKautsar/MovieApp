@@ -1,24 +1,20 @@
-package com.yudha.movieapp
+package com.yudha.movieapp.ui.genre
 
 import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.yudha.movieapp.adapter.GenreAdapter
 import com.yudha.movieapp.base.BaseActivity
-import com.yudha.movieapp.data.model.GenreResponse
-import com.yudha.movieapp.data.repository.MovieRepository
 import com.yudha.movieapp.databinding.ActivityGenreBinding
-import com.yudha.movieapp.utils.Constants
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import com.yudha.movieapp.ui.movie_list.MovieListActivity
 
 class GenreListActivity : BaseActivity<ActivityGenreBinding>() {
 
-    private val repository = MovieRepository()
+    private val viewModel: GenreViewModel by viewModels()
     private val genreAdapter by lazy { GenreAdapter() }
 
     override fun inflateBinding(layoutInflater: LayoutInflater): ActivityGenreBinding {
@@ -35,7 +31,8 @@ class GenreListActivity : BaseActivity<ActivityGenreBinding>() {
         }
 
         setupRecyclerView()
-        fetchGenres()
+        observeViewModel()
+        viewModel.fetchGenres()
     }
 
     private fun setupRecyclerView() {
@@ -49,28 +46,19 @@ class GenreListActivity : BaseActivity<ActivityGenreBinding>() {
         }
     }
 
-    private fun fetchGenres() {
-        binding.progressBar.visibility = View.VISIBLE
+    private fun observeViewModel() {
+        viewModel.genres.observe(this) { genres ->
+            genreAdapter.setData(genres)
+        }
 
-        repository.getGenres(Constants.API_KEY).enqueue(object : Callback<GenreResponse> {
-            override fun onResponse(call: Call<GenreResponse>, response: Response<GenreResponse>) {
-                binding.progressBar.visibility = View.GONE
-                if (response.isSuccessful) {
-                    val genres = response.body()?.genres ?: emptyList()
-                    genreAdapter.setData(genres)
-                } else {
-                    showToast("Error: ${response.message()}")
-                }
+        viewModel.isLoading.observe(this) { isLoading ->
+            binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
+        }
+
+        viewModel.errorMessage.observe(this) { message ->
+            if (message != null && message.isNotEmpty()) {
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
-
-            override fun onFailure(call: Call<GenreResponse>, t: Throwable) {
-                binding.progressBar.visibility = View.GONE
-                showToast("Failed to fetch data: ${t.message}")
-            }
-        })
-    }
-
-    private fun showToast(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        }
     }
 }
